@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe – Multi Mode</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+        background: #ffffff;
+        color: #000000;
+        transition: 0.3s;
+        overflow-x: hidden;
+    }
+
+    body.dark {
+        background: #121212;
+        color: white;
+    }
+
+    #menu {
+        margin-top: 50px;
+    }
+
+    .btn {
+        padding: 12px 25px;
+        margin: 10px;
+        font-size: 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        border: none;
+    }
+
+    .brightBtn { background: #e8e8e8; }
+    .darkBtn { background: #333; color: white; }
+
+    #gameBoard {
+        display: none;
+        margin-top: 20px;
+    }
+
+    #status {
+        font-size: 26px;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+
+    .board {
+        width: 330px;
+        margin: auto;
+        display: grid;
+        grid-template-columns: repeat(3, 110px);
+        gap: 5px;
+    }
+
+    .cell {
+        width: 110px;
+        height: 110px;
+        font-size: 60px;
+        font-weight: bold;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: 0.2s;
+        background: linear-gradient(to bottom right, #ffecb3, #ffd54f);
+        border: 3px solid #ffca28;
+    }
+
+    .cell:hover {
+        transform: scale(1.08);
+        box-shadow: 0 0 10px #ffca28;
+    }
+
+    body.dark .cell {
+        background: linear-gradient(to bottom right, #4a148c, #7b1fa2);
+        border-color: #ab47bc;
+        color: white;
+    }
+    body.dark .cell:hover {
+        box-shadow: 0 0 12px #ba68c8;
+    }
+
+    #controls {
+        margin-top: 20px;
+    }
+
+    #playAgain, #resetMenu {
+        padding: 12px 20px;
+        margin: 10px;
+        font-size: 18px;
+        border-radius: 8px;
+        border: none;
+        cursor: pointer;
+    }
+
+    /* FULLSCREEN WIN POPUP */
+    #winScreen {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.75);
+        backdrop-filter: blur(6px);
+        color: white;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        z-index: 999;
+    }
+
+    #winBox {
+        background: linear-gradient(135deg, #ff4081, #ff80ab);
+        padding: 40px;
+        border-radius: 20px;
+        width: 70%;
+        max-width: 500px;
+        animation: pop 0.4s ease;
+        text-align: center;
+        box-shadow: 0 0 25px #ff80ab;
+    }
+
+    @keyframes pop {
+        0% { transform: scale(0.5); opacity: 0; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    #winText {
+        font-size: 40px;
+        margin-bottom: 20px;
+        font-weight: bold;
+    }
+
+    .winBtn {
+        padding: 12px 20px;
+        margin: 10px;
+        border-radius: 10px;
+        font-size: 20px;
+        cursor: pointer;
+        border: none;
+        background: white;
+        color: black;
+    }
+</style>
+</head>
+<body>
+
+<!-- MODE MENU -->
+<div id="menu">
+    <h1>Select Game Mode</h1>
+
+    <!-- Removed Online Mode -->
+    <button class="btn brightBtn" onclick="startGame(1)">Two Players</button>
+    <button class="btn brightBtn" onclick="startGame(2)">Vs Computer</button>
+
+    <br><br>
+    <button class="btn darkBtn" onclick="toggleTheme()">Toggle Dark / Bright Mode</button>
+</div>
+
+<!-- GAME BOARD -->
+<div id="gameBoard">
+    <div id="status">Player X's Turn</div>
+
+    <div class="board" id="board">
+        <div class="cell" onclick="makeMove(0)"></div>
+        <div class="cell" onclick="makeMove(1)"></div>
+        <div class="cell" onclick="makeMove(2)"></div>
+        <div class="cell" onclick="makeMove(3)"></div>
+        <div class="cell" onclick="makeMove(4)"></div>
+        <div class="cell" onclick="makeMove(5)"></div>
+        <div class="cell" onclick="makeMove(6)"></div>
+        <div class="cell" onclick="makeMove(7)"></div>
+        <div class="cell" onclick="makeMove(8)"></div>
+    </div>
+
+    <div id="controls">
+        <button id="playAgain" onclick="playAgain()">Play Again</button>
+        <button id="resetMenu" onclick="backToMenu()">Reset to Menu</button>
+    </div>
+</div>
+
+<!-- FULLSCREEN WIN SCREEN -->
+<div id="winScreen">
+    <div id="winBox">
+        <div id="winText"></div>
+        <button class="winBtn" onclick="playAgain()">Play Again</button>
+        <button class="winBtn" onclick="backToMenu()">Back to Menu</button>
+    </div>
+</div>
+
+<script>
+let mode = 1;
+let board = ["","","","","","","","",""];
+let currentPlayer = "X";
+let gameActive = true;
+
+function toggleTheme() {
+    document.body.classList.toggle("dark");
+}
+
+function startGame(selectedMode) {
+    mode = selectedMode;
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("gameBoard").style.display = "block";
+    resetBoard();
+}
+
+function makeMove(i) {
+    if (!gameActive || board[i] !== "") return;
+
+    board[i] = currentPlayer;
+    document.getElementsByClassName("cell")[i].innerText = currentPlayer;
+
+    if (checkWin()) {
+        showWinScreen(currentPlayer + " Wins!");
+        gameActive = false;
+        return;
+    }
+
+    if (!board.includes("")) {
+        showWinScreen("It's a Draw!");
+        gameActive = false;
+        return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    document.getElementById("status").innerText = 
+        "Player " + currentPlayer + "'s Turn";
+
+    if (mode === 2 && currentPlayer === "O") {
+        computerMove();
+    }
+}
+
+function computerMove() {
+    let empty = [];
+    for (let i = 0; i < 9; i++) 
+        if (board[i] === "") empty.push(i);
+
+    let move = empty[Math.floor(Math.random() * empty.length)];
+    setTimeout(() => makeMove(move), 400);
+}
+
+function checkWin() {
+    const wins = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+    return wins.some(w => 
+        board[w[0]] &&
+        board[w[0]] === board[w[1]] &&
+        board[w[1]] === board[w[2]]
+    );
+}
+
+function showWinScreen(text) {
+    document.getElementById("winText").innerText = text;
+    document.getElementById("winScreen").style.display = "flex";
+}
+
+function playAgain() {
+    document.getElementById("winScreen").style.display = "none";
+    resetBoard();
+}
+
+function resetBoard() {
+    board = ["","","","","","","","",""];
+    currentPlayer = "X";
+    gameActive = true;
+
+    document.getElementById("status").innerText = "Player X's Turn";
+    [...document.getElementsByClassName("cell")].forEach(c => c.innerText = "");
+}
+
+function backToMenu() {
+    playAgain();
+    document.getElementById("winScreen").style.display = "none";
+    document.getElementById("gameBoard").style.display = "none";
+    document.getElementById("menu").style.display = "block";
+}
+</script>
+
+</body>
+</html>
